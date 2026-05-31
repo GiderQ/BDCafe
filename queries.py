@@ -122,23 +122,16 @@ def q6(cur, v):
         SELECT c.name AS кофейня, c.address AS адреса, c.rating AS рейтинг
         FROM coffeeshop c
         WHERE c.name != %s
-          AND NOT EXISTS (
-              SELECT cd.drink_id FROM coffeeshop_drink cd
-              JOIN coffeeshop ref ON ref.name = %s
-              JOIN coffeeshop_drink rcd ON rcd.coffeeshop_id = ref.id
-                                       AND rcd.drink_id = cd.drink_id
-              WHERE cd.coffeeshop_id = c.id
-              HAVING COUNT(*) = 0
-          )
-          AND EXISTS (
-              SELECT 1 FROM coffeeshop_drink cd2
-              JOIN coffeeshop ref2 ON ref2.name = %s
-              JOIN coffeeshop_drink rcd2 ON rcd2.coffeeshop_id = ref2.id
-              WHERE cd2.coffeeshop_id = c.id
-                AND rcd2.drink_id = cd2.drink_id
+          AND c.id IN (
+              SELECT cd.coffeeshop_id FROM coffeeshop_drink cd
+              WHERE cd.drink_id IN (
+                  SELECT cd2.drink_id FROM coffeeshop_drink cd2
+                  JOIN coffeeshop ref ON ref.id = cd2.coffeeshop_id
+                  WHERE ref.name = %s
+              )
           )
         ORDER BY c.name
-    """, (v[0], v[0], v[0]))
+    """, (v[0], v[0]))
 
 def q7(cur, v):
     """Баристи що вміють готувати всі напої вказаного баристи (множинне порівняння)"""
